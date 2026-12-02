@@ -26,8 +26,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Dependency Security Gate
+        run: npm audit --audit-level=high
+
       - name: Build TypeScript
         run: npm run build
+
+      - name: Run LLM evaluation unit tests
+        run: npm run test:evaluation
 
       - name: Run automated tests
         run: npm run test:api
