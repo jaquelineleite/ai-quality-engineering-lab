@@ -1,4 +1,5 @@
 type LLMResponse = {
+  usage?: unknown;
   choices?: Array<{
     message?: {
       content?: string;
@@ -13,10 +14,10 @@ type LLMOptions = {
   timeoutMs?: number;
 };
 
-export async function generateWithLLM(
+export async function generateWithLLMMetrics(
   prompt: string,
   options: LLMOptions = {}
-): Promise<string> {
+): Promise<{ content: string; usage: unknown }> {
   const apiUrl = process.env.LLM_API_URL;
   const apiKey = process.env.LLM_API_KEY;
   const model = options.model ?? process.env.LLM_MODEL;
@@ -93,5 +94,9 @@ export async function generateWithLLM(
     );
   }
 
-  return content;
+  return { content, usage: data.usage };
+}
+
+export async function generateWithLLM(prompt: string, options: LLMOptions = {}): Promise<string> {
+  return (await generateWithLLMMetrics(prompt, options)).content;
 }
