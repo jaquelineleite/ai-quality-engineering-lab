@@ -11,3 +11,4 @@ playwright-report/
 .DS_Store
 
 mcp-inspector.json
+/evaluation/results/llm-benchmark.json
