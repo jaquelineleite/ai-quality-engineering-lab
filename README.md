@@ -230,3 +230,15 @@ npm run eval:failure
 This evaluates the model responses against the Golden Dataset and applies the AI Quality Gate.
 
 Current local evaluation baseline: **7 Golden Dataset cases, 85.71% score, Quality Gate PASSED**.
+
+
+## Comparative LLM benchmark
+
+Compare two or more models served by the same OpenAI-compatible endpoint (for example, Ollama). Pull both models locally first. Set `LLM_BENCHMARK_MODELS=qwen2.5:7b,llama3.2:3b` in your local .env, then run:
+
+```bash
+npm run test:evaluation
+npm run eval:benchmark
+```
+
+The benchmark reuses the existing dataset, prompt, three scoring criteria and 80% gate. Each model receives the same temperature and token limit. Failed requests count as zero and fail that model's gate without interrupting other models. The JSON report is written to evaluation/results/llm-benchmark.json; raw responses and error bodies are omitted. The command exits nonzero if any model fails. Mock tests validate the runner, not actual model quality. No comparative model results have been measured yet. Native Claude and Gemini endpoints are outside this change. Use only synthetic inputs and an authorized endpoint.
