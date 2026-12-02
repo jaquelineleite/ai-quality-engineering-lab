@@ -7,6 +7,7 @@ type LLMResponse = {
 };
 
 type LLMOptions = {
+  model?: string;
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
@@ -18,7 +19,7 @@ export async function generateWithLLM(
 ): Promise<string> {
   const apiUrl = process.env.LLM_API_URL;
   const apiKey = process.env.LLM_API_KEY;
-  const model = process.env.LLM_MODEL;
+  const model = options.model ?? process.env.LLM_MODEL;
 
   const temperature =
     options.temperature ?? 0.2;
