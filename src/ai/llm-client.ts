@@ -7,6 +7,10 @@ type LLMResponse = {
   }>;
 };
 
+class LLMRequestError extends Error {
+  constructor(message: string, readonly retryable: boolean) { super(message); }
+}
+
 type LLMOptions = {
   model?: string;
   temperature?: number;
@@ -43,10 +47,13 @@ export async function generateWithLLMMetrics(
     );
   }
 
-  const response = await fetch(apiUrl, {
+  const signal = AbortSignal.timeout(timeoutMs);
+  let response: Response;
+  try {
+    response = await fetch(apiUrl, {
     method: "POST",
 
-    signal: AbortSignal.timeout(timeoutMs),
+    signal,
 
     headers: {
       "Content-Type": "application/json",
@@ -71,15 +78,16 @@ export async function generateWithLLMMetrics(
       temperature,
       max_tokens: maxTokens,
     }),
-  });
+    });
+  } catch (error) {
+    if (signal.aborted || error instanceof TypeError) {
+      throw new LLMRequestError("LLM transport failed.", true);
+    }
+    throw error;
+  }
 
   if (!response.ok) {
-    const errorBody =
-      await response.text();
-
-    throw new Error(
-      `LLM request failed: ${response.status} ${errorBody}`
-    );
+    throw new LLMRequestError(`LLM request failed: ${response.status}`, response.status === 408 || response.status === 429 || response.status >= 500);
   }
 
   const data =
@@ -88,15 +96,21 @@ export async function generateWithLLMMetrics(
   const content =
     data.choices?.[0]?.message?.content;
 
-  if (!content) {
-    throw new Error(
-      "LLM returned an empty response."
-    );
+  if (typeof content !== "string" || !content.trim()) {
+    throw new LLMRequestError("LLM returned an empty response.", true);
   }
 
   return { content, usage: data.usage };
 }
 
 export async function generateWithLLM(prompt: string, options: LLMOptions = {}): Promise<string> {
-  return (await generateWithLLMMetrics(prompt, options)).content;
+  // Explicit model selection must remain isolated for evaluation.
+  const primary = options.model ?? process.env.LLM_MODEL;
+  const fallback = options.model === undefined ? process.env.LLM_FALLBACK_MODEL?.trim() : undefined;
+  try {
+    return (await generateWithLLMMetrics(prompt, options)).content;
+  } catch (error) {
+    if (!(error instanceof LLMRequestError) || !error.retryable || !fallback || fallback === primary) throw error;
+    return (await generateWithLLMMetrics(prompt, { ...options, model: fallback })).content;
+  }
 }
