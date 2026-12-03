@@ -242,3 +242,18 @@ npm run eval:benchmark
 ```
 
 The benchmark reuses the existing dataset, prompt, three scoring criteria and 80% gate. Each model receives the same temperature and token limit. Failed requests count as zero and fail that model's gate without interrupting other models. The JSON report is written to evaluation/results/llm-benchmark.json; raw responses and error bodies are omitted. The command exits nonzero if any model fails. Mock tests validate the runner, not actual model quality. No comparative model results have been measured yet. Native Claude and Gemini endpoints are outside this change. Use only synthetic inputs and an authorized endpoint.
+
+
+## Métricas operacionais do benchmark (P2-02)
+
+O relatório JSON inclui latência média e P95 (método nearest rank), tokens de entrada e saída reportados pelo endpoint e custo estimado em dólares. A latência mede o tempo de resposta observado pelo cliente, incluindo requisições com falha. O custo não representa faturamento real nem consumo de infraestrutura local.
+
+Configure opcionalmente `LLM_BENCHMARK_PRICES_JSON` no .env com preços por milhão de tokens, por modelo. Exemplo exclusivamente ilustrativo:
+
+```env
+LLM_BENCHMARK_PRICES_JSON='{"qwen2.5:7b":{"inputPerMillion":0,"outputPerMillion":0}}'
+```
+
+Zero neste exemplo representa ausência de cobrança por token local, não ausência de custo de computação. Sem preço ou uso informado, o custo é nulo. Os campos usageCoverage e costCoverage indicam quantas requisições têm dados disponíveis; totais com cobertura parcial não representam o consumo integral. Falhas podem gerar cobranças não observadas. O P95 de uma amostra pequena é apenas descritivo.
+
+Execute `npm run test:evaluation` para validar os cálculos com dados simulados e `npm run eval:benchmark` para medir os modelos reais. Nenhum resultado real de desempenho é declarado nesta implementação.

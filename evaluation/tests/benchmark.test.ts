@@ -32,3 +32,35 @@ test("rejects empty dataset and duplicate-only models", async () => {
   await assert.rejects(benchmark(["a", "b"], [], async () => response));
   await assert.rejects(benchmark(["a", "a"], [sample], async () => response));
 });
+
+
+import { aggregateMetrics, estimateCost, readUsage } from "../core/metrics.js";
+
+test("calcula tokens e custo estimado sem inventar dados ausentes", () => {
+  const usage = readUsage({ prompt_tokens: 1000, completion_tokens: 500 });
+  assert.deepEqual(usage, { input: 1000, output: 500 });
+  assert.equal(estimateCost(usage, { inputPerMillion: 2, outputPerMillion: 4 }), .004);
+  assert.equal(estimateCost(usage), null);
+  assert.equal(readUsage({ prompt_tokens: -1, completion_tokens: 0 }), null);
+  assert.equal(readUsage(undefined), null);
+  assert.throws(() => estimateCost(usage, { inputPerMillion: -1, outputPerMillion: 0 }));
+});
+
+test("agrega latência e informa cobertura parcial de métricas", () => {
+  const result = aggregateMetrics([{ latencyMs: 10, usage: { input: 5, output: 2 }, costUsd: 0 }, { latencyMs: 30, usage: null, costUsd: null }]);
+  assert.equal(result.averageLatencyMs, 20);
+  assert.equal(result.p95LatencyMs, 30);
+  assert.equal(result.usageCoverage, 1);
+  assert.equal(result.costCoverage, 1);
+  assert.equal(result.estimatedCostUsd, 0);
+  assert.equal(aggregateMetrics([]).estimatedCostUsd, null);
+});
+
+test("registra métricas do benchmark sem alterar a pontuação", async () => {
+  const results = await benchmark(["a", "b"], [sample], async () => ({ content: response, usage: { prompt_tokens: 10, completion_tokens: 5 } }), { a: { inputPerMillion: 2, outputPerMillion: 4 } });
+  assert.equal(results[0].score, 100);
+  assert.equal(results[0].metrics.inputTokens, 10);
+  assert.equal(results[0].metrics.estimatedCostUsd, .00004);
+  assert.equal(results[1].metrics.estimatedCostUsd, null);
+  assert.ok(results[0].metrics.averageLatencyMs! >= 0);
+});
