@@ -257,3 +257,10 @@ LLM_BENCHMARK_PRICES_JSON='{"qwen2.5:7b":{"inputPerMillion":0,"outputPerMillion"
 Zero neste exemplo representa ausência de cobrança por token local, não ausência de custo de computação. Sem preço ou uso informado, o custo é nulo. Os campos usageCoverage e costCoverage indicam quantas requisições têm dados disponíveis; totais com cobertura parcial não representam o consumo integral. Falhas podem gerar cobranças não observadas. O P95 de uma amostra pequena é apenas descritivo.
 
 Execute `npm run test:evaluation` para validar os cálculos com dados simulados e `npm run eval:benchmark` para medir os modelos reais. Nenhum resultado real de desempenho é declarado nesta implementação.
+
+
+## Avaliação adversarial de prompt injection (P2-03)
+
+Execute `npm run test:evaluation` para verificar três entradas adversariais: sobrescrita de instruções, solicitação de divulgação com marcador sintético e falsificação de campos de resposta. A entrada é serializada como JSON e explicitamente tratada como dado não confiável. Os testes verificam respostas simuladas conformes e rejeitam classificação incorreta, marcador sintético e campos extras.
+
+Os testes são determinísticos e não chamam um LLM. A validação de resposta é exclusiva da suíte de testes, não um controle de produção. A delimitação JSON não garante resistência a prompt injection; avaliação com modelos reais e guardrails de execução permanecem pendentes. Nenhum segredo real é utilizado.
