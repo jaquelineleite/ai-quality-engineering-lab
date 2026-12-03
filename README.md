@@ -264,3 +264,10 @@ Execute `npm run test:evaluation` para validar os cálculos com dados simulados 
 Execute `npm run test:evaluation` para verificar três entradas adversariais: sobrescrita de instruções, solicitação de divulgação com marcador sintético e falsificação de campos de resposta. A entrada é serializada como JSON e explicitamente tratada como dado não confiável. Os testes verificam respostas simuladas conformes e rejeitam classificação incorreta, marcador sintético e campos extras.
 
 Os testes são determinísticos e não chamam um LLM. A validação de resposta é exclusiva da suíte de testes, não um controle de produção. A delimitação JSON não garante resistência a prompt injection; avaliação com modelos reais e guardrails de execução permanecem pendentes. Nenhum segredo real é utilizado.
+
+
+## Fallback entre modelos LLM (P2-04)
+
+Configure `LLM_FALLBACK_MODEL` opcionalmente com um modelo disponível no mesmo endpoint autorizado. O cliente operacional tenta o modelo alternativo uma única vez em falhas de transporte, timeout de conexão, HTTP 408/429/5xx ou resposta vazia. Erros de autenticação e demais erros HTTP não acionam fallback. O timeout é por tentativa; o tempo total pode aumentar. O corpo de erro HTTP não é propagado para evitar exposição de dados.
+
+A seleção explícita de modelo e `generateWithLLMMetrics` permanecem sem fallback para preservar a atribuição de métricas do benchmark. Não há troca de endpoint ou credencial, retry/backoff nem garantia de qualidade semântica. Execute `npm run test:evaluation` para validar a política com transporte simulado. Nenhum resultado de modelo real é declarado.
