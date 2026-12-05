@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import { redactSensitive } from "../ai/redact-sensitive.js";
 
 import { generateWithLLM } from "../ai/llm-client.js";
 import { buildTestScenarioPrompt } from "../ai/prompts/test-scenario.prompt.js";
@@ -17,6 +18,7 @@ export function registerGenerateTestScenariosTool(
         requirement: z
           .string()
           .min(10)
+          .max(4000)
           .describe(
             "Software requirement or user story to analyze"
           ),
@@ -25,18 +27,18 @@ export function registerGenerateTestScenariosTool(
 
     async ({ requirement }) => {
       try {
-        const prompt = buildTestScenarioPrompt(requirement);
+        const prompt = buildTestScenarioPrompt(redactSensitive(requirement));
         const scenarios = await generateWithLLM(prompt, { temperature: 0.1, maxTokens: 220, timeoutMs: 120000 });
 
         return {
           content: [
             {
               type: "text",
-              text: scenarios,
+              text: redactSensitive(scenarios),
             },
           ],
         };
-      } catch (error) {
+      } catch {
         return {
           content: [
             {
@@ -46,9 +48,7 @@ export function registerGenerateTestScenariosTool(
                   tool: "generate_test_scenarios",
                   status: "ERROR",
                   message:
-                    error instanceof Error
-                      ? error.message
-                      : String(error),
+                    "AI request failed.",
                 },
                 null,
                 2
