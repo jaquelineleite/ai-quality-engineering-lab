@@ -31,11 +31,16 @@ export function registerRunApiTestsTool(
     },
 
     async () => {
+      try {
       await mkdir(resultsDirectory, {
         recursive: true,
       });
 
       await rm(resultsFile, { force: true });
+
+      } catch {
+        return { content: [{ type: "text", text: "Report preparation failed." }], isError: true };
+      }
 
       const playwrightCli = resolve(
         projectRoot,
@@ -46,11 +51,9 @@ export function registerRunApiTestsTool(
       );
 
       let executionError: string | null = null;
-      let stdout = "";
-      let stderr = "";
 
       try {
-        const execution = await execFileAsync(
+        await execFileAsync(
           process.execPath,
           [
             playwrightCli,
@@ -65,21 +68,8 @@ export function registerRunApiTestsTool(
           }
         );
 
-        stdout = execution.stdout;
-        stderr = execution.stderr;
-      } catch (error: unknown) {
-        const processError = error as Error & {
-          stdout?: string;
-          stderr?: string;
-        };
-
-        stdout = processError.stdout ?? "";
-        stderr = processError.stderr ?? "";
-
-        executionError =
-          stderr ||
-          processError.message ||
-          String(error);
+      } catch {
+        executionError = "test_execution_failed";
       }
 
       try {
@@ -131,8 +121,6 @@ export function registerRunApiTestsTool(
             error: executionError,
           },
 
-          stdout,
-          stderr,
 
           generatedAt: new Date().toISOString(),
         };
@@ -147,7 +135,7 @@ export function registerRunApiTestsTool(
 
           isError: qualityGate === "ERROR",
         };
-      } catch (error) {
+      } catch {
         return {
           content: [
             {
@@ -160,12 +148,8 @@ export function registerRunApiTestsTool(
                   message:
                     "Could not read Playwright test results.",
                   executionError,
-                  stdout,
-                  stderr,
-                  error:
-                    error instanceof Error
-                      ? error.message
-                      : String(error),
+
+                  error: "report_unavailable",
                   generatedAt:
                     new Date().toISOString(),
                 },
