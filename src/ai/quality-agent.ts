@@ -3,6 +3,8 @@ import { evaluateQualityGate } from "../quality/quality-gate.js";
 import { generateWithLLM } from "./llm-client.js";
 import { buildFailureAnalysisPrompt } from "./prompts/failure-analysis.prompt.js";
 
+import { parseFailureAnalysis, reviewDigest } from "./failure-analysis-contract.js";
+
 const count = z.number().int().min(0).max(1_000_000);
 export const agentInput = z.strictObject({
   metrics: z.strictObject({ total: count, passed: count, failed: count, skipped: count, flaky: count }),
@@ -30,8 +32,8 @@ export async function runQualityAgent(input: unknown, generate = generateWithLLM
     )));
     if (choice.tool === "finish") return { ...base, status: "review_required", analysis: null };
     trace.push(choice.tool);
-    const analysis = await generate(buildFailureAnalysisPrompt(failureDetails));
-    return { ...base, status: "review_required", analysis: analysis.slice(0, 12000) };
+    const analysis = parseFailureAnalysis(await generate(buildFailureAnalysisPrompt(failureDetails)));
+    return { ...base, status: "review_required", analysis, reviewDigest: reviewDigest({ metrics, failureDetails }, analysis) };
   } catch {
     return { ...base, status: "review_required", analysis: null, error: "agent_step_failed" };
   }
