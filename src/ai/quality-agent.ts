@@ -19,7 +19,7 @@ export async function runQualityAgent(input: unknown, generate = generateWithLLM
   const trace = ["evaluate_quality_gate"];
   const base = { gate, trace, releaseAuthorized: false };
   if (gate.status !== "FAILED" || !failureDetails) {
-    return { ...base, status: "completed", analysis: null };
+    return { ...base, status: gate.status === "PASSED" ? "completed" : "review_required", analysis: null };
   }
   try {
     const choice = decision.parse(JSON.parse(await generate(
