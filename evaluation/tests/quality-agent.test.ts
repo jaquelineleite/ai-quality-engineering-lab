@@ -13,10 +13,10 @@ test("passing gate does not invoke model", async () => {
 });
 
 test("allowed decision calls analysis once", async () => {
-  const replies = ['{"tool":"analyze_test_failure"}', "Synthetic analysis"];
+  const replies = ['{"tool":"analyze_test_failure"}', "ROOT_CAUSE: mismatch\nCATEGORY: UNKNOWN\nEVIDENCE: synthetic mismatch\nACTION: inspect contract\nCONFIDENCE: LOW"];
   const result = await runQualityAgent(failed, async () => replies.shift()!);
   assert.deepEqual(result.trace, ["evaluate_quality_gate", "analyze_test_failure"]);
-  assert.equal(result.analysis, "Synthetic analysis");
+  assert.equal(result.analysis?.category, "UNKNOWN");
   assert.equal(result.status, "review_required");
   assert.equal(replies.length, 0);
 });
