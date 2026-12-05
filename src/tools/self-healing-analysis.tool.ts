@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import { redactSensitive } from "../ai/redact-sensitive.js";
 
 import { generateWithLLM } from "../ai/llm-client.js";
 import { buildSelfHealingPrompt } from "../ai/prompts/self-healing.prompt.js";
@@ -17,6 +18,7 @@ export function registerSelfHealingAnalysisTool(
         failureDetails: z
           .string()
           .min(10)
+          .max(4000)
           .describe(
             "Test failure details including expected/actual values and available evidence"
           ),
@@ -25,18 +27,18 @@ export function registerSelfHealingAnalysisTool(
 
     async ({ failureDetails }) => {
       try {
-        const prompt = buildSelfHealingPrompt(failureDetails);
+        const prompt = buildSelfHealingPrompt(redactSensitive(failureDetails));
         const healingAnalysis = await generateWithLLM(prompt);
 
         return {
           content: [
             {
               type: "text",
-              text: healingAnalysis,
+              text: redactSensitive(healingAnalysis),
             },
           ],
         };
-      } catch (error) {
+      } catch {
         return {
           content: [
             {
@@ -46,9 +48,7 @@ export function registerSelfHealingAnalysisTool(
                   tool: "self_healing_analysis",
                   status: "ERROR",
                   message:
-                    error instanceof Error
-                      ? error.message
-                      : String(error),
+                    "AI request failed.",
                 },
                 null,
                 2

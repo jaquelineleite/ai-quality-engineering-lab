@@ -113,7 +113,7 @@ export function registerGetQualityStatusTool(
 
           isError: qualityGate === "ERROR",
         };
-      } catch (error) {
+      } catch {
         return {
           content: [
             {
@@ -126,10 +126,7 @@ export function registerGetQualityStatusTool(
                   qualityGate: "ERROR",
                   message:
                     "No valid Playwright execution report was found.",
-                  error:
-                    error instanceof Error
-                      ? error.message
-                      : String(error),
+                  error: "report_unavailable",
                   generatedAt:
                     new Date().toISOString(),
                 },

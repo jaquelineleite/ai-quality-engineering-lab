@@ -5,6 +5,8 @@ import { buildFailureAnalysisPrompt } from "./prompts/failure-analysis.prompt.js
 
 import { parseFailureAnalysis, reviewDigest } from "./failure-analysis-contract.js";
 
+import { redactSensitive } from "./redact-sensitive.js";
+
 const count = z.number().int().min(0).max(1_000_000);
 export const agentInput = z.strictObject({
   metrics: z.strictObject({ total: count, passed: count, failed: count, skipped: count, flaky: count }),
@@ -32,8 +34,8 @@ export async function runQualityAgent(input: unknown, generate = generateWithLLM
     )));
     if (choice.tool === "finish") return { ...base, status: "review_required", analysis: null };
     trace.push(choice.tool);
-    const analysis = parseFailureAnalysis(await generate(buildFailureAnalysisPrompt(failureDetails)));
-    return { ...base, status: "review_required", analysis, reviewDigest: reviewDigest({ metrics, failureDetails }, analysis) };
+    const analysis = parseFailureAnalysis(redactSensitive(await generate(buildFailureAnalysisPrompt(redactSensitive(failureDetails)))));
+    return { ...base, status: "review_required", analysis, reviewDigest: reviewDigest({ metrics, failureDetails: redactSensitive(failureDetails) }, analysis) };
   } catch {
     return { ...base, status: "review_required", analysis: null, error: "agent_step_failed" };
   }

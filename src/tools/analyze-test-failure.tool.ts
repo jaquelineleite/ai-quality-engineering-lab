@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import { redactSensitive } from "../ai/redact-sensitive.js";
 
 import { generateWithLLM } from "../ai/llm-client.js";
 import { buildFailureAnalysisPrompt } from "../ai/prompts/failure-analysis.prompt.js";
@@ -17,6 +18,7 @@ export function registerAnalyzeTestFailureTool(
         failureDetails: z
           .string()
           .min(10)
+          .max(4000)
           .describe(
             "Test failure details, error message, expected/actual result or execution evidence"
           ),
@@ -25,18 +27,18 @@ export function registerAnalyzeTestFailureTool(
 
     async ({ failureDetails }) => {
       try {
-        const prompt = buildFailureAnalysisPrompt(failureDetails);
+        const prompt = buildFailureAnalysisPrompt(redactSensitive(failureDetails));
         const analysis = await generateWithLLM(prompt);
 
         return {
           content: [
             {
               type: "text",
-              text: analysis,
+              text: redactSensitive(analysis),
             },
           ],
         };
-      } catch (error) {
+      } catch {
         return {
           content: [
             {
@@ -46,9 +48,7 @@ export function registerAnalyzeTestFailureTool(
                   tool: "analyze_test_failure",
                   status: "ERROR",
                   message:
-                    error instanceof Error
-                      ? error.message
-                      : String(error),
+                    "AI request failed.",
                 },
                 null,
                 2
