@@ -10,6 +10,8 @@ import { registerAnalyzeTestFailureTool } from "./tools/analyze-test-failure.too
 import { registerSelfHealingAnalysisTool } from "./tools/self-healing-analysis.tool.js";
 import { registerEvaluateQualityGateTool } from "./tools/evaluate-quality-gate.tool.js";
 
+import { registerQualityAgentTool } from "./tools/quality-agent.tool.js";
+
 const server = new McpServer({
   name: "ai-quality-engineering-lab",
   version: "1.0.0",
@@ -21,5 +23,7 @@ registerGenerateTestScenariosTool(server);
 registerAnalyzeTestFailureTool(server);
 registerSelfHealingAnalysisTool(server);
 registerEvaluateQualityGateTool(server);
+
+registerQualityAgentTool(server);
 
 serveStdio(() => server);
