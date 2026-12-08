@@ -271,3 +271,7 @@ Os testes são determinísticos e não chamam um LLM. A validação de resposta 
 Configure `LLM_FALLBACK_MODEL` opcionalmente com um modelo disponível no mesmo endpoint autorizado. O cliente operacional tenta o modelo alternativo uma única vez em falhas de transporte, timeout de conexão, HTTP 408/429/5xx ou resposta vazia. Erros de autenticação e demais erros HTTP não acionam fallback. O timeout é por tentativa; o tempo total pode aumentar. O corpo de erro HTTP não é propagado para evitar exposição de dados.
 
 A seleção explícita de modelo e `generateWithLLMMetrics` permanecem sem fallback para preservar a atribuição de métricas do benchmark. Não há troca de endpoint ou credencial, retry/backoff nem garantia de qualidade semântica. Execute `npm run test:evaluation` para validar a política com transporte simulado. Nenhum resultado de modelo real é declarado.
+
+## Decisões de arquitetura
+
+[ADRs do projeto](docs/adr/README.md).
