@@ -279,3 +279,7 @@ A seleção explícita de modelo e `generateWithLLMMetrics` permanecem sem fallb
 ## Operação
 
 [Runbook operacional](docs/runbook.md).
+
+## Matriz de qualidade
+
+[Consultar a matriz e as evidências](docs/matriz-de-qualidade.md).
