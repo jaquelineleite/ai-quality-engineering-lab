@@ -275,3 +275,7 @@ A seleção explícita de modelo e `generateWithLLMMetrics` permanecem sem fallb
 ## Decisões de arquitetura
 
 [ADRs do projeto](docs/adr/README.md).
+
+## Operação
+
+[Runbook operacional](docs/runbook.md).
