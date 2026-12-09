@@ -25,3 +25,23 @@ Para avaliar com um modelo real, copie [.env.example](../.env.example) para `.en
 | CI vermelho | Abra o primeiro passo com erro no [workflow](../.github/workflows/quality.yml). Diferencie instalação, auditoria de dependências, build, avaliação e testes de API. Baixe `playwright-test-results` quando gerado e relacione a falha ao commit. |
 
 Registre commit, horário, teste e classe de erro. Aplique os [cuidados com dados sensíveis](sensitive-data.md) a logs, prompts e anexos. Em regressão confirmada, restaure a configuração conhecida e valide novamente. Se for necessário desfazer código já integrado, prepare um PR de reversão do commit e repita o CI. O [ADR](adr/README.md) descreve os limites do gate e do fallback.
+
+## Triagem de rede no Codex
+
+Execute as sondagens a partir da mesma instância que roda o Playwright. Preserve a configuração de proxy e a validação TLS.
+
+```bash
+getent ahostsv4 serverest.dev
+getent ahostsv4 apisandbox.openbankproject.com
+curl -sS --max-time 15 -o /dev/null -w 'HTTP %{http_code}\n' https://serverest.dev/usuarios
+curl -sS --max-time 15 -o /dev/null -w 'HTTP %{http_code}\n' https://apisandbox.openbankproject.com/obp/v4.0.0/banks
+npm run test:api -- --project=quality-gate
+```
+
+No Codex foram observados `getaddrinfo EAI_AGAIN` no Playwright e HTTP 403 na tentativa de túnel CONNECT do proxy para ambos os serviços. O DNS local e a resolução pelo proxy podem produzir resultados diferentes. Um 403 no CONNECT ocorre antes da resposta da API. Confira se a política efetiva da instância inclui os dois domínios, repita as sondagens após a liberação e execute a suíte completa quando o HTTPS estiver acessível. Se o túnel funcionar, mas o Playwright continuar com erro de DNS, confira o caminho de proxy do cliente de testes. O projeto local `quality-gate` e a avaliação simulada podem ser executados durante o bloqueio.
+
+## Incidente e retorno à operação
+
+Registre ambiente, SHA, horário, projeto Playwright, classe do erro e alcance do impacto. Em falha externa, encaminhe os resultados de DNS e CONNECT ao responsável pela rede. Se a conexão chegar ao serviço, compare status HTTP e contrato com o esperado antes de atribuir uma regressão ao código. No CI, preserve o link da execução, o primeiro passo com falha e o artefato `playwright-test-results`. Localmente, use `test-results/results.json` da execução correspondente.
+
+Para confirmar a recuperação, repita os projetos afetados e confira o relatório JSON da nova execução. Para um rollback de configuração do MCP ou do modelo, restaure a configuração anterior, reinicie o cliente MCP e confirme `initialize` e `tools/list`. Se o problema exigir reversão de código, valide o build e as suítes relevantes no PR de reversão.
