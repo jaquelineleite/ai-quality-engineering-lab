@@ -283,3 +283,11 @@ A seleção explícita de modelo e `generateWithLLMMetrics` permanecem sem fallb
 ## Matriz de qualidade
 
 [Consultar a matriz e as evidências](docs/matriz-de-qualidade.md).
+
+### Claude pela API Anthropic
+
+O cliente LLM usa a API oficial Messages quando `LLM_PROVIDER=anthropic`.
+Configure o ambiente do processo conforme o [runbook](docs/runbook.md#claude-pela-api-anthropic).
+O adaptador usa o mesmo caminho de avaliação, métricas e fallback que o
+cliente compatível com OpenAI. Os [testes de contrato](evaluation/tests/claude-api.test.ts)
+usam transporte simulado.
